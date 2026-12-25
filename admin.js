@@ -40,7 +40,7 @@ function view(){
  const nPaid=ENR.filter(x=>x.status==='paid').length,nNew=ENR.filter(x=>x.status==='new').length;
  const tabs=[['enrol','🧾 Enrolments'+(nPaid||nNew?` (${nPaid} paid · ${nNew} new)`:'')],['learners','👪 Learners'],['inbox','📥 Inbox'+(INBOX.filter(x=>!x.replied).length?` (${INBOX.filter(x=>!x.replied).length})`:'')],['courses','🎥 Live classes'],...(ROLE==='owner'?[['team','🧑‍🏫 Team'],['content','📚 Content']]:[])];
  return `<header class="top"><div class="wrap"><a class="logo"><i>K</i><span>KLRC learn<small>Admin · ${esc(ROLE)}</small></span></a><span class="sp"></span><span class="who">${esc(ME.email)}</span><button class="tbtn" id="out">Sign out</button></div></header>
- <main class="wrap" style="padding:20px 20px 60px"><nav class="steps">${tabs.map(([k,t])=>`<span class="${TAB===k?'on':''}" data-tab="${k}" style="cursor:pointer">${t}</span>`).join('')}</nav><div id="modal"></div><div id="body"></div></main>`}
+ <main class="wrap" style="padding:20px 20px 60px"><nav class="steps">${tabs.map(([k,t])=>`<span class="${TAB===k?'on':''}" data-tab="${k}" style="cursor:pointer">${t}</span>`).join('')}<a href="index.html?preview=1#home" target="_blank" rel="noopener" style="text-decoration:none;margin-left:auto"><span style="cursor:pointer;background:#0f9d76;color:#fff;border-color:#0f9d76">👁 Preview all courses</span></a></nav><div id="modal"></div><div id="body"></div></main>`}
 
 async function loadLearners(){const s=await getDocs(query(collection(db,'learners'),orderBy('createdAt','desc'),limit(500)));LEARNERS=s.docs.map(d=>({id:d.id,...d.data()}))}
 async function loadEnr(){const s=await getDocs(query(collection(db,'enrolments'),orderBy('ts','desc'),limit(300)));ENR=s.docs.map(d=>({_id:d.id,...d.data()}))}

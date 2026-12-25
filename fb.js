@@ -6,17 +6,22 @@ const cfg={apiKey:"AIzaSyARuexwfGBi49SK8gyFMZP9doBxd1VhJ_A",authDomain:"klrc-lea
 const app=initializeApp(cfg),auth=getAuth(app),db=getFirestore(app);
 setPersistence(auth,browserLocalPersistence).catch(()=>{});
 const email=(id,v)=>`${id.toLowerCase()}-v${v}@learners.klrc.school`;
-let LID=null;
+let LID=null,AP=false;const PREVIEW=new URLSearchParams(location.search).has('preview');window.PREVIEW=PREVIEW;
 window.FB={
  async login(id,code){
   const s=await getDoc(doc(db,'ids',id));if(!s.exists())throw {code:'no-id'};
   await signInWithEmailAndPassword(auth,email(id,s.data().v||1),code);
  },
- logout:()=>signOut(auth),
+ logout:()=>AP?(location.href='admin.html',Promise.resolve()):signOut(auth),
  onUser(cb){onAuthStateChanged(auth,async u=>{
-  if(!u){LID=null;return cb(null)}
+  if(!u){LID=null;AP=false;return cb(null)}
   try{
-   if(!(u.email||'').endsWith('@learners.klrc.school'))return cb(null,'');
+   if(!(u.email||'').endsWith('@learners.klrc.school')){
+    if(!PREVIEW)return cb(null,'');
+    const ids=COURSES.map(c=>c.id),content={},settings={};
+    await Promise.all(ids.map(async c=>{const [a,s]=await Promise.all([getDoc(doc(db,'content',c)),getDoc(doc(db,'courses',c))]);if(a.exists())content[c]=a.data();if(s.exists())settings[c]=s.data()}));
+    AP=true;return cb({me:{id:'PREVIEW',name:'Admin preview',cls:u.email,courses:ids},content,prog:{},settings,msgs:[],preview:true});
+   }
    const m=await getDoc(doc(db,'uids',u.uid));if(!m.exists()){await signOut(auth);return cb(null,'no-learner')}
    LID=m.data().lid;const L=await getDoc(doc(db,'learners',LID));const d=L.data();
    if(!d||d.active===false||d.uid!==u.uid){await signOut(auth);return cb(null,'inactive')}
@@ -30,13 +35,13 @@ window.FB={
    cb({me,content,prog,settings,msgs});
   }catch(e){console.error(e);cb(null,'error')}
  })},
- saveProg:(c,data)=>setDoc(doc(db,'learners',LID,'progress',c),data),
- saveSummary:(summary)=>updateDoc(doc(db,'learners',LID),{summary,lastActive:serverTimestamp()}),
- async sendMsg(m,name){
+ saveProg:(c,data)=>AP?Promise.resolve():setDoc(doc(db,'learners',LID,'progress',c),data),
+ saveSummary:(summary)=>AP?Promise.resolve():updateDoc(doc(db,'learners',LID),{summary,lastActive:serverTimestamp()}),
+ async sendMsg(m,name){if(AP)return;
   const r={...m,from:'learner',ts:serverTimestamp()};
   await addDoc(collection(db,'learners',LID,'msgs'),r);
   await addDoc(collection(db,'inbox'),{...m,lid:LID,name,ts:serverTimestamp(),replied:false});
  },
- async refreshMsgs(){const ms=await getDocs(query(collection(db,'learners',LID,'msgs'),orderBy('ts','asc'),limit(300)));return ms.docs.map(x=>({id:x.id,...x.data(),ts:x.data().ts?.toMillis?.()||Date.now()}))}
+ async refreshMsgs(){if(AP)return [];const ms=await getDocs(query(collection(db,'learners',LID,'msgs'),orderBy('ts','asc'),limit(300)));return ms.docs.map(x=>({id:x.id,...x.data(),ts:x.data().ts?.toMillis?.()||Date.now()}))}
 };
 window.dispatchEvent(new Event('fb-ready'));
