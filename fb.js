@@ -16,6 +16,7 @@ window.FB={
  onUser(cb){onAuthStateChanged(auth,async u=>{
   if(!u){LID=null;return cb(null)}
   try{
+   if(!(u.email||'').endsWith('@learners.klrc.school'))return cb(null,'');
    const m=await getDoc(doc(db,'uids',u.uid));if(!m.exists()){await signOut(auth);return cb(null,'no-learner')}
    LID=m.data().lid;const L=await getDoc(doc(db,'learners',LID));const d=L.data();
    if(!d||d.active===false||d.uid!==u.uid){await signOut(auth);return cb(null,'inactive')}
