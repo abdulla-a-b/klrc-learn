@@ -1,6 +1,6 @@
 // KLRC learn — admin (owner and instructors)
 import {initializeApp,deleteApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut,createUserWithEmailAndPassword} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,onAuthStateChanged,signOut,createUserWithEmailAndPassword} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {getFirestore,doc,getDoc,setDoc,addDoc,updateDoc,deleteDoc,collection,query,orderBy,getDocs,serverTimestamp,limit,runTransaction,writeBatch} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 const cfg={apiKey:"AIzaSyARuexwfGBi49SK8gyFMZP9doBxd1VhJ_A",authDomain:"klrc-learn.firebaseapp.com",projectId:"klrc-learn",storageBucket:"klrc-learn.firebasestorage.app",messagingSenderId:"480933565384",appId:"1:480933565384:web:41780830eb401fe5c626fd"};
 const OWNER='info@mbbc.site';
@@ -36,7 +36,7 @@ function shareBox(L,code){const m=waMsg(L,code);const ph=(L.phone||'').replace(/
 function bindShare(){$('#cp').onclick=()=>{navigator.clipboard.writeText($('#wam').value).then(()=>toast('Copied'),()=>{$('#wam').select()})};$('#cl').onclick=()=>{$('#modal').innerHTML=''}}
 
 function view(){
- if(!ME)return `<div class="signin" style="grid-template-columns:1fr"><section class="sg-form"><div class="sg-card"><a class="logo"><i>K</i><span>KLRC learn<small>Admin</small></span></a><h2>Team sign-in</h2><p class="muted">For the KLRC owner and instructors. Sign in with your Google account.</p><button class="go full" id="gsign">Sign in with Google</button><div class="err" id="err"></div></div></section></div>`;
+ if(!ME)return `<div class="signin" style="grid-template-columns:1fr"><section class="sg-form"><div class="sg-card"><a class="logo"><i>K</i><span>KLRC learn<small>Admin</small></span></a><h2>Team sign-in</h2><p class="muted">For the KLRC owner and instructors. Sign in with your Google account.</p><button class="go full" id="gsign">Sign in with Google</button><button class="go ghost full" id="gred" style="margin-top:12px">Pop-up blocked? Sign in in this tab</button><div class="err" id="err"></div></div></section></div>`;
  const tabs=[['learners','👪 Learners'],['inbox','📥 Inbox'+(INBOX.filter(x=>!x.replied).length?` (${INBOX.filter(x=>!x.replied).length})`:'')],['courses','🎥 Live classes'],...(ROLE==='owner'?[['team','🧑‍🏫 Team'],['content','📚 Content']]:[])];
  return `<header class="top"><div class="wrap"><a class="logo"><i>K</i><span>KLRC learn<small>Admin · ${esc(ROLE)}</small></span></a><span class="sp"></span><span class="who">${esc(ME.email)}</span><button class="tbtn" id="out">Sign out</button></div></header>
  <main class="wrap" style="padding:20px 20px 60px"><nav class="steps">${tabs.map(([k,t])=>`<span class="${TAB===k?'on':''}" data-tab="${k}" style="cursor:pointer">${t}</span>`).join('')}</nav><div id="modal"></div><div id="body"></div></main>`}
@@ -97,7 +97,8 @@ function draw2(){
  const ta=$('#tadd');if(ta)ta.onclick=async()=>{const e=$('#te').value.trim().toLowerCase();if(!e.includes('@'))return;await setDoc(doc(db,'admins',e),{role:'instructor',name:$('#tn').value.trim(),addedBy:ME.email});draw();toast('Instructor added')};
  $$('[data-rm]').forEach(x=>x.onclick=async()=>{await deleteDoc(doc(db,'admins',x.dataset.rm));draw()});
  const cf=$('#cf');if(cf)cf.onchange=()=>cf.files[0]&&publishContent(cf.files[0])}
-function bindTop(){const o=$('#out');if(o)o.onclick=()=>signOut(auth);const g=$('#gsign');if(g)g.onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){$('#err').textContent=e.code||e.message}}}
+function bindTop(){const o=$('#out');if(o)o.onclick=()=>signOut(auth);const g=$('#gsign');if(g)g.onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){$('#err').textContent=e.code==='auth/popup-blocked'?'Your browser blocked the pop-up. Use the button below.':(e.code||e.message)}};const gr=$('#gred');if(gr)gr.onclick=()=>signInWithRedirect(auth,new GoogleAuthProvider())}
+getRedirectResult(auth).catch(e=>{const er=$('#err');if(er)er.textContent=e.code||e.message});
 onAuthStateChanged(auth,async u=>{ME=null;ROLE=null;
  if(u&&!u.isAnonymous&&u.emailVerified){const e=u.email.toLowerCase();if(e===OWNER)ROLE='owner';else{try{const s=await getDoc(doc(db,'admins',e));if(s.exists())ROLE=s.data().role||'instructor'}catch(x){}}
   if(ROLE){ME=u;try{await Promise.all([loadLearners(),loadInbox()])}catch(x){console.error(x);toast('Could not load data: '+(x.code||x.message))}}
