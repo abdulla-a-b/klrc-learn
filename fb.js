@@ -25,10 +25,10 @@ window.FB={
    const m=await getDoc(doc(db,'uids',u.uid));if(!m.exists()){await signOut(auth);return cb(null,'no-learner')}
    LID=m.data().lid;const L=await getDoc(doc(db,'learners',LID));const d=L.data();
    if(!d||d.active===false||d.uid!==u.uid){await signOut(auth);return cb(null,'inactive')}
-   const me={id:LID,name:d.name,cls:d.cls,courses:d.courses||[]};
+   const modes=d.modes||{};const me={id:LID,name:d.name,cls:d.cls,courses:d.courses||[],modes};
    const content={},prog={},settings={};
    await Promise.all(me.courses.map(async c=>{
-    const [a,b,s]=await Promise.all([getDoc(doc(db,'content',c)),getDoc(doc(db,'learners',LID,'progress',c)),getDoc(doc(db,'courses',c))]);
+    const [a,b,s]=await Promise.all([getDoc(doc(db,'content',c)),getDoc(doc(db,'learners',LID,'progress',c)),modes[c]==='self'?Promise.resolve({exists:()=>false}):getDoc(doc(db,'courses',c))]);
     if(a.exists())content[c]=a.data();if(b.exists())prog[c]=b.data();if(s.exists())settings[c]=s.data()}));
    const ms=await getDocs(query(collection(db,'learners',LID,'msgs'),orderBy('ts','asc'),limit(300)));
    const msgs=ms.docs.map(x=>({id:x.id,...x.data(),ts:x.data().ts?.toMillis?.()||Date.now()}));
